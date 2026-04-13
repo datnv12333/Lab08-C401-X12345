@@ -1,0 +1,14 @@
+.DS_Store
+*.swp
+*~
+
+# Environment / secrets
+**/.env
+
+# Python
+**/__pycache__/
+*.pyc
+
+# Local vector db + model cache
+lab/chroma_db/
+lab/model_cache/
