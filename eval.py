@@ -870,7 +870,8 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     questions_path = Path(args.questions)
-    out_prefix = args.out_prefix.strip() or questions_path.stem
+    use_standard_names = (args.out_prefix.strip() == "") and (questions_path.name == "test_questions.json")
+    out_prefix = "" if use_standard_names else (args.out_prefix.strip() or questions_path.stem)
 
     # ── Load test questions ───────────────────────────────────────────────────
     print(f"\nLoading: {questions_path}")
@@ -905,7 +906,7 @@ if __name__ == "__main__":
         verbose=True,
     )
     baseline_md = generate_scorecard_summary(baseline_results, BASELINE_CONFIG["label"])
-    b_path = RESULTS_DIR / f"scorecard_{out_prefix}_baseline.md"
+    b_path = RESULTS_DIR / ("scorecard_baseline.md" if use_standard_names else f"scorecard_{out_prefix}_baseline.md")
     b_path.write_text(baseline_md, encoding="utf-8")
     print(f"Saved → {b_path}")
 
@@ -918,7 +919,7 @@ if __name__ == "__main__":
         verbose=True,
     )
     variant_md = generate_scorecard_summary(variant_results, VARIANT_CONFIG["label"])
-    v_path = RESULTS_DIR / f"scorecard_{out_prefix}_variant.md"
+    v_path = RESULTS_DIR / ("scorecard_variant.md" if use_standard_names else f"scorecard_{out_prefix}_variant.md")
     v_path.write_text(variant_md, encoding="utf-8")
     print(f"Saved → {v_path}")
 
@@ -928,8 +929,8 @@ if __name__ == "__main__":
     ab_md = compare_ab(
         baseline_results,
         variant_results,
-        output_csv=f"ab_{out_prefix}.csv",
-        output_md=f"ab_{out_prefix}.md",
+        output_csv=("ab_comparison.csv" if use_standard_names else f"ab_{out_prefix}.csv"),
+        output_md=("ab_comparison.md" if use_standard_names else f"ab_{out_prefix}.md"),
     )
 
     # ── Final checklist ───────────────────────────────────────────────────────
@@ -938,10 +939,17 @@ if __name__ == "__main__":
     print("=" * 70)
     print(f"  ✓ Baseline scorecard   → {b_path}")
     print(f"  ✓ Variant scorecard    → {v_path}")
-    print(f"  ✓ A/B comparison CSV   → {RESULTS_DIR}/ab_{out_prefix}.csv")
-    print(f"  ✓ A/B comparison MD    → {RESULTS_DIR}/ab_{out_prefix}.md")
+    if use_standard_names:
+        print(f"  ✓ A/B comparison CSV   → {RESULTS_DIR}/ab_comparison.csv")
+        print(f"  ✓ A/B comparison MD    → {RESULTS_DIR}/ab_comparison.md")
+    else:
+        print(f"  ✓ A/B comparison CSV   → {RESULTS_DIR}/ab_{out_prefix}.csv")
+        print(f"  ✓ A/B comparison MD    → {RESULTS_DIR}/ab_{out_prefix}.md")
     print()
     print("Việc còn lại:")
-    print(f"  • Xem results/ab_{out_prefix}.md, điền phần 'Takeaways' với nhận xét của nhóm")
+    if use_standard_names:
+        print("  • Xem results/ab_comparison.md, điền phần 'Takeaways' với nhận xét của nhóm")
+    else:
+        print(f"  • Xem results/ab_{out_prefix}.md, điền phần 'Takeaways' với nhận xét của nhóm")
     print("  • Copy kết quả vào docs/tuning-log.md")
     print("  • Nếu variant chưa tốt hơn → thử đổi 1 biến khác (A/B Rule)")

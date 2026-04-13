@@ -18,7 +18,8 @@
 ```
 
 **Mô tả ngắn gọn:**
-> TODO: Mô tả hệ thống trong 2-3 câu. Nhóm xây gì? Cho ai dùng? Giải quyết vấn đề gì?
+Hệ thống là một pipeline RAG chạy local để trả lời câu hỏi nội bộ (SLA, Refund, HR, Access Control) dựa trên 5 tài liệu được cung cấp.
+Pipeline thực hiện: index tài liệu → retrieve các đoạn liên quan → sinh câu trả lời có trích dẫn snippet và có cơ chế abstain khi thiếu bằng chứng.
 
 ---
 
@@ -27,22 +28,23 @@
 ### Tài liệu được index
 | File | Nguồn | Department | Số chunk |
 |------|-------|-----------|---------|
-| `policy_refund_v4.txt` | policy/refund-v4.pdf | CS | TODO |
-| `sla_p1_2026.txt` | support/sla-p1-2026.pdf | IT | TODO |
-| `access_control_sop.txt` | it/access-control-sop.md | IT Security | TODO |
-| `it_helpdesk_faq.txt` | support/helpdesk-faq.md | IT | TODO |
-| `hr_leave_policy.txt` | hr/leave-policy-2026.pdf | HR | TODO |
+| `policy_refund_v4.txt` | policy/refund-v4.pdf | CS | 6 |
+| `sla_p1_2026.txt` | support/sla-p1-2026.pdf | IT | 5 |
+| `access_control_sop.txt` | it/access-control-sop.md | IT Security | 8 |
+| `it_helpdesk_faq.txt` | support/helpdesk-faq.md | IT | 6 |
+| `hr_leave_policy.txt` | hr/leave-policy-2026.pdf | HR | 5 |
 
 ### Quyết định chunking
 | Tham số | Giá trị | Lý do |
 |---------|---------|-------|
-| Chunk size | TODO tokens | TODO |
-| Overlap | TODO tokens | TODO |
-| Chunking strategy | Heading-based / paragraph-based | TODO |
+| Chunk size | 400 tokens (ước lượng ~1600 chars) | Cân bằng giữa đủ ngữ cảnh theo điều khoản và hạn chế nhiễu khi retrieve |
+| Overlap | 80 tokens (ước lượng ~320 chars) | Giữ liên tục câu/điều khoản khi cắt đoạn, giảm rủi ro mất thông tin ở biên chunk |
+| Chunking strategy | Heading-based (split theo section) + size-based fallback | Bảo toàn cấu trúc tài liệu (section) để citation dễ hiểu; fallback theo độ dài để ổn định giữa các file |
 | Metadata fields | source, section, effective_date, department, access | Phục vụ filter, freshness, citation |
 
 ### Embedding model
-- **Model**: TODO (OpenAI text-embedding-3-small / paraphrase-multilingual-MiniLM-L12-v2)
+- **Provider**: local (sentence-transformers)
+- **Model**: `jinaai/jina-embeddings-v5-text-small`
 - **Vector store**: ChromaDB (PersistentClient)
 - **Similarity metric**: Cosine
 
@@ -61,15 +63,14 @@
 ### Variant (Sprint 3)
 | Tham số | Giá trị | Thay đổi so với baseline |
 |---------|---------|------------------------|
-| Strategy | TODO (hybrid / dense) | TODO |
-| Top-k search | TODO | TODO |
-| Top-k select | TODO | TODO |
-| Rerank | TODO (cross-encoder / MMR) | TODO |
-| Query transform | TODO (expansion / HyDE / decomposition) | TODO |
+| Strategy | Dense | Giữ nguyên |
+| Top-k search | 10 | Giữ nguyên |
+| Top-k select | 3 | Giữ nguyên |
+| Rerank | Không | Giữ nguyên |
+| Query transform | Expansion | Thêm 2–3 cách diễn đạt/alias để tăng recall |
 
 **Lý do chọn variant này:**
-> TODO: Giải thích tại sao chọn biến này để tune.
-> Ví dụ: "Chọn hybrid vì corpus có cả câu tự nhiên (policy) lẫn mã lỗi và tên chuyên ngành (SLA ticket P1, ERR-403)."
+Chọn query expansion để tăng khả năng retrieve khi người dùng dùng cách diễn đạt khác/alias (ví dụ “Approval Matrix” vs “Access Control SOP”), đồng thời vẫn giữ pipeline đơn giản theo A/B rule (chỉ đổi 1 biến).
 
 ---
 
@@ -96,7 +97,7 @@ Answer:
 ### LLM Configuration
 | Tham số | Giá trị |
 |---------|---------|
-| Model | TODO (gpt-4o-mini / gemini-1.5-flash) |
+| Model | `gpt-4o-mini` |
 | Temperature | 0 (để output ổn định cho eval) |
 | Max tokens | 512 |
 

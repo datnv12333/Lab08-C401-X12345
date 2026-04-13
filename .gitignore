@@ -10,5 +10,5 @@
 *.pyc
 
 # Local vector db + model cache
-lab/chroma_db/
-lab/model_cache/
+chroma_db/
+front-end/
